@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Scan, Image as ImageIcon, Download, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,20 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+function getAnswerAtIndex(analysis: AnalyzeScreenResult, idx: number): string | null {
+  if (analysis.questions && analysis.questions.length > idx) {
+    return analysis.questions[idx].answer;
+  }
+  if (analysis.options && analysis.options.length > 0) {
+    const correct = analysis.options.find((o) => o.isCorrect);
+    if (idx === 0 && correct) return `${correct.label}: ${correct.text}`;
+    const opt = analysis.options[idx];
+    if (opt) return `${opt.label}: ${opt.text}`;
+  }
+  if (idx === 0) return analysis.answer;
+  return null;
+}
+
 export default function Home() {
   const [screenshotData, setScreenshotData] = useState<string | null>(null);
   const [screenshotBase64, setScreenshotBase64] = useState<string | null>(null);
@@ -28,37 +42,8 @@ export default function Home() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener("beforeinstallprompt", handler);
-    window.addEventListener("appinstalled", () => setIsInstalled(true));
-    if (window.matchMedia("(display-mode: standalone)").matches) setIsInstalled(true);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (e.key === "ú") {
-        e.preventDefault();
-        captureScreen();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  const handleInstall = async () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
-    if (outcome === "accepted") setIsInstalled(true);
-    setInstallPrompt(null);
-  };
+  const analysisRef = useRef<AnalyzeScreenResult | null>(null);
+  analysisRef.current = analysis;
 
   const analyzeMutation = useAnalyzeScreen({
     mutation: {
@@ -70,8 +55,8 @@ export default function Home() {
         toast({
           title: "Analysis complete",
           description: count > 1
-            ? `${count} questions identified.`
-            : "Answer identified successfully.",
+            ? `${count} questions identified. Use Alt+1–${Math.min(count, 9)} to copy answers.`
+            : "Answer identified. Press Alt+1 to copy it.",
         });
       },
       onError: () => {
@@ -85,7 +70,7 @@ export default function Home() {
     },
   });
 
-  const captureScreen = async () => {
+  const captureScreen = useCallback(async () => {
     try {
       setScreenshotData(null);
       setScreenshotBase64(null);
@@ -99,10 +84,7 @@ export default function Home() {
       video.srcObject = stream;
 
       await new Promise<void>((resolve) => {
-        video.onloadedmetadata = () => {
-          video.play();
-          resolve();
-        };
+        video.onloadedmetadata = () => { video.play(); resolve(); };
       });
 
       await new Promise((resolve) => setTimeout(resolve, 300));
@@ -130,12 +112,70 @@ export default function Home() {
         variant: "destructive",
       });
     }
+  }, [analyzeMutation, toast]);
+
+  const captureScreenRef = useRef(captureScreen);
+  captureScreenRef.current = captureScreen;
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", () => setIsInstalled(true));
+    if (window.matchMedia("(display-mode: standalone)").matches) setIsInstalled(true);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      const isTyping = tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement)?.isContentEditable;
+
+      // Alt+1–9: copy Nth answer (works even in text areas)
+      if (e.altKey && e.key >= "1" && e.key <= "9") {
+        const current = analysisRef.current;
+        if (!current) return;
+        e.preventDefault();
+        const idx = parseInt(e.key) - 1;
+        const text = getAnswerAtIndex(current, idx);
+        if (text) {
+          navigator.clipboard.writeText(text).then(() => {
+            toast({
+              title: `Answer ${idx + 1} copied`,
+              description: text.length > 80 ? text.slice(0, 80) + "…" : text,
+            });
+          });
+        } else {
+          toast({ title: `No answer ${idx + 1}`, description: "That slot has no answer.", variant: "destructive" });
+        }
+        return;
+      }
+
+      // ú: capture screen (skip if typing)
+      if (!isTyping && e.key === "ú") {
+        e.preventDefault();
+        captureScreenRef.current();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [toast]);
+
+  const handleInstall = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === "accepted") setIsInstalled(true);
+    setInstallPrompt(null);
   };
 
   return (
     <div className="h-screen overflow-hidden bg-background flex font-sans">
-      {/* Main content — fixed height, no page scroll */}
       <main className="flex-1 flex flex-col h-full overflow-hidden">
+
         {/* Header */}
         <div className="flex-shrink-0 flex justify-between items-center px-6 pt-5 pb-2">
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
@@ -176,13 +216,24 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Shortcut hint */}
-        <p className="flex-shrink-0 text-xs text-muted-foreground px-6 pb-3">
-          Press <kbd className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">ú</kbd> to capture screen instantly
-        </p>
+        {/* Shortcut hints */}
+        <div className="flex-shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1 px-6 pb-3 text-xs text-muted-foreground">
+          <span>
+            <kbd className="bg-muted px-1.5 py-0.5 rounded font-mono">ú</kbd>
+            {" "}capture screen
+            <span className="text-muted-foreground/50 ml-1">(app tab must be active)</span>
+          </span>
+          <span>
+            <kbd className="bg-muted px-1.5 py-0.5 rounded font-mono">Alt+1</kbd>
+            –
+            <kbd className="bg-muted px-1.5 py-0.5 rounded font-mono">9</kbd>
+            {" "}copy answer
+          </span>
+        </div>
 
-        {/* Two-column body — fills remaining height */}
+        {/* Two-column body */}
         <div className="flex-1 overflow-hidden flex flex-col lg:flex-row gap-6 px-6 pb-6">
+
           {/* Left: Capture + Screenshot preview */}
           <div className="flex-1 flex flex-col gap-4 overflow-hidden">
             <Card className="border-border shadow-sm overflow-hidden bg-card flex-shrink-0">
@@ -257,7 +308,7 @@ export default function Home() {
               )}
             </div>
 
-            {/* Chat panel on desktop — fixed height below results */}
+            {/* Chat panel on desktop */}
             {showChat && (
               <div className="hidden lg:flex flex-col h-[340px] flex-shrink-0">
                 <ChatPanel screenshotBase64={screenshotBase64} />
@@ -267,7 +318,7 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Chat panel on mobile — fixed overlay, never pushes content */}
+      {/* Chat panel on mobile — fixed overlay */}
       {showChat && (
         <div className="fixed inset-x-0 bottom-0 z-50 h-[400px] bg-background border-t shadow-2xl flex flex-col lg:hidden animate-in slide-in-from-bottom duration-300">
           <div className="flex items-center justify-between px-4 py-2 border-b">
