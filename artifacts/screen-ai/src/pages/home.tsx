@@ -1,6 +1,6 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Scan, Image as ImageIcon } from "lucide-react";
+import { Scan, Image as ImageIcon, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,8 +14,32 @@ export default function Home() {
   const [analysis, setAnalysis] = useState<AnalyzeScreenResult | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", () => setIsInstalled(true));
+    if (window.matchMedia("(display-mode: standalone)").matches) {
+      setIsInstalled(true);
+    }
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) return;
+    const prompt = installPrompt as BeforeInstallPromptEvent;
+    prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    if (outcome === "accepted") setIsInstalled(true);
+    setInstallPrompt(null);
+  };
   
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -107,13 +131,26 @@ export default function Home() {
               </span>
               Screen AI
             </h1>
-            <Button 
-              variant="outline" 
-              onClick={() => setIsSidebarOpen(true)}
-              className="md:hidden"
-            >
-              History
-            </Button>
+            <div className="flex items-center gap-2">
+              {installPrompt && !isInstalled && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleInstall}
+                  className="flex items-center gap-1.5 text-primary border-primary/40 hover:bg-primary/5"
+                >
+                  <Download size={15} />
+                  Install App
+                </Button>
+              )}
+              <Button 
+                variant="outline" 
+                onClick={() => setIsSidebarOpen(true)}
+                className="md:hidden"
+              >
+                History
+              </Button>
+            </div>
           </div>
 
           <div className="flex flex-col md:flex-row gap-8 items-start w-full">
