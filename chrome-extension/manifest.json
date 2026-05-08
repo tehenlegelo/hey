@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Screen AI Answer Highlighter",
+  "version": "1.0.0",
+  "description": "Press a shortcut to instantly capture any tab and get AI answers. Works anywhere in your browser.",
+  "permissions": ["activeTab", "storage", "notifications", "clipboardWrite"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Screen AI",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "commands": {
+    "capture-and-analyze": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Capture current tab and analyze with Screen AI"
+    }
+  },
+  "options_page": "options.html"
+}

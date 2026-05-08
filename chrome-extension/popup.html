@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Screen AI</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="header">
+    <div class="logo">
+      <img src="icon16.png" alt="" />
+      Screen AI
+    </div>
+    <div class="header-actions">
+      <a href="options.html" target="_blank" class="icon-btn" title="Settings">⚙</a>
+    </div>
+  </div>
+
+  <div id="state-idle" class="state">
+    <div class="empty">
+      <div class="empty-icon">⌨</div>
+      <p class="empty-title">No capture yet</p>
+      <p class="empty-hint">
+        Press <kbd>Ctrl+Shift+Y</kbd> on any tab<br />
+        to capture and analyze it instantly.
+      </p>
+      <p class="empty-hint muted">
+        Customize the shortcut at<br />
+        <code>chrome://extensions/shortcuts</code>
+      </p>
+    </div>
+  </div>
+
+  <div id="state-loading" class="state hidden">
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>Analyzing screen…</p>
+    </div>
+  </div>
+
+  <div id="state-error" class="state hidden">
+    <div class="error-box">
+      <div class="error-icon">✕</div>
+      <p id="error-message">Something went wrong.</p>
+      <a href="options.html" target="_blank" class="btn btn-outline">Check Settings</a>
+    </div>
+  </div>
+
+  <div id="state-result" class="state hidden">
+    <div id="screenshot-row" class="screenshot-row hidden">
+      <img id="screenshot-thumb" alt="Captured screen" />
+      <span id="page-type-badge" class="badge"></span>
+    </div>
+
+    <div id="question-box" class="question-box hidden">
+      <p id="question-text"></p>
+    </div>
+
+    <div id="answers-list"></div>
+
+    <div class="explanation-box">
+      <div class="explanation-header">
+        <span>AI Explanation</span>
+        <span id="confidence-badge" class="badge"></span>
+      </div>
+      <p id="explanation-text"></p>
+    </div>
+
+    <div class="footer-actions">
+      <button id="copy-all-btn" class="btn btn-outline">Copy All Answers</button>
+      <button id="open-app-btn" class="btn btn-primary">Open Full App</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "04AfT8Pgh0khTvllVhPcK"
+uri = "file://screen-ai-extension.zip"
+type = "unspecified"
+title = "Screen AI Chrome Extension"
