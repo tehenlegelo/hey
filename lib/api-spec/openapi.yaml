@@ -65,6 +65,24 @@ paths:
       responses:
         "204":
           description: Cleared
+  /screen/chat:
+    post:
+      operationId: screenChat
+      tags: [screen]
+      summary: Chat with AI about the current screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScreenChatBody"
+      responses:
+        "200":
+          description: AI chat response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScreenChatResponse"
 components:
   schemas:
     HealthStatus:
@@ -85,12 +103,32 @@ components:
           description: Optional user-provided question context
       required:
         - imageBase64
+    DetectedQuestion:
+      type: object
+      properties:
+        questionText:
+          type: string
+          description: The question text
+        answer:
+          type: string
+          description: The correct answer
+        explanation:
+          type: string
+          description: Brief explanation
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnswerOption"
+      required:
+        - questionText
+        - answer
+        - explanation
     AnalyzeScreenResult:
       type: object
       properties:
         answer:
           type: string
-          description: The correct answer identified by the AI
+          description: The correct answer identified by the AI (summary for single-question pages)
         explanation:
           type: string
           description: Brief explanation of why this is the answer
@@ -104,6 +142,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AnswerOption"
+        questions:
+          type: array
+          description: All detected questions when multiple are present on the page
+          items:
+            $ref: "#/components/schemas/DetectedQuestion"
+        pageType:
+          type: string
+          enum: [single, multi, fill-in, open-ended]
+          description: The type of content detected on the page
       required:
         - answer
         - explanation
@@ -150,3 +197,34 @@ components:
         - explanation
         - confidence
         - createdAt
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+      required:
+        - role
+        - content
+    ScreenChatBody:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        imageBase64:
+          type: string
+          description: Optional current screenshot for context
+      required:
+        - messages
+    ScreenChatResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: AI response message
+      required:
+        - message

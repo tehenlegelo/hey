@@ -21,6 +21,8 @@ import type {
   AnalyzeScreenBody,
   AnalyzeScreenResult,
   HealthStatus,
+  ScreenChatBody,
+  ScreenChatResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -348,4 +350,90 @@ export const useClearAnalysisHistory = <
   TContext
 > => {
   return useMutation(getClearAnalysisHistoryMutationOptions(options));
+};
+
+/**
+ * @summary Chat with AI about the current screen
+ */
+export const getScreenChatUrl = () => {
+  return `/api/screen/chat`;
+};
+
+export const screenChat = async (
+  screenChatBody: ScreenChatBody,
+  options?: RequestInit,
+): Promise<ScreenChatResponse> => {
+  return customFetch<ScreenChatResponse>(getScreenChatUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(screenChatBody),
+  });
+};
+
+export const getScreenChatMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof screenChat>>,
+    TError,
+    { data: BodyType<ScreenChatBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof screenChat>>,
+  TError,
+  { data: BodyType<ScreenChatBody> },
+  TContext
+> => {
+  const mutationKey = ["screenChat"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof screenChat>>,
+    { data: BodyType<ScreenChatBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return screenChat(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ScreenChatMutationResult = NonNullable<
+  Awaited<ReturnType<typeof screenChat>>
+>;
+export type ScreenChatMutationBody = BodyType<ScreenChatBody>;
+export type ScreenChatMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Chat with AI about the current screen
+ */
+export const useScreenChat = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof screenChat>>,
+    TError,
+    { data: BodyType<ScreenChatBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof screenChat>>,
+  TError,
+  { data: BodyType<ScreenChatBody> },
+  TContext
+> => {
+  return useMutation(getScreenChatMutationOptions(options));
 };

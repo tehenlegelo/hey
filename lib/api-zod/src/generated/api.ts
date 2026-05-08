@@ -27,7 +27,11 @@ export const AnalyzeScreenBody = zod.object({
 });
 
 export const AnalyzeScreenResponse = zod.object({
-  answer: zod.string().describe("The correct answer identified by the AI"),
+  answer: zod
+    .string()
+    .describe(
+      "The correct answer identified by the AI (summary for single-question pages)",
+    ),
   explanation: zod
     .string()
     .describe("Brief explanation of why this is the answer"),
@@ -45,6 +49,31 @@ export const AnalyzeScreenResponse = zod.object({
       }),
     )
     .optional(),
+  questions: zod
+    .array(
+      zod.object({
+        questionText: zod.string().describe("The question text"),
+        answer: zod.string().describe("The correct answer"),
+        explanation: zod.string().describe("Brief explanation"),
+        options: zod
+          .array(
+            zod.object({
+              label: zod
+                .string()
+                .describe("Option label (A, B, C, D or 1, 2, 3...)"),
+              text: zod.string().describe("Option text content"),
+              isCorrect: zod.boolean(),
+            }),
+          )
+          .optional(),
+      }),
+    )
+    .optional()
+    .describe("All detected questions when multiple are present on the page"),
+  pageType: zod
+    .enum(["single", "multi", "fill-in", "open-ended"])
+    .optional()
+    .describe("The type of content detected on the page"),
 });
 
 /**
@@ -70,3 +99,23 @@ export const ListAnalysisHistoryResponseItem = zod.object({
 export const ListAnalysisHistoryResponse = zod.array(
   ListAnalysisHistoryResponseItem,
 );
+
+/**
+ * @summary Chat with AI about the current screen
+ */
+export const ScreenChatBody = zod.object({
+  messages: zod.array(
+    zod.object({
+      role: zod.enum(["user", "assistant"]),
+      content: zod.string(),
+    }),
+  ),
+  imageBase64: zod
+    .string()
+    .optional()
+    .describe("Optional current screenshot for context"),
+});
+
+export const ScreenChatResponse = zod.object({
+  message: zod.string().describe("AI response message"),
+});

@@ -16,6 +16,24 @@ export interface AnalyzeScreenBody {
   question?: string;
 }
 
+export interface AnswerOption {
+  /** Option label (A, B, C, D or 1, 2, 3...) */
+  label: string;
+  /** Option text content */
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface DetectedQuestion {
+  /** The question text */
+  questionText: string;
+  /** The correct answer */
+  answer: string;
+  /** Brief explanation */
+  explanation: string;
+  options?: AnswerOption[];
+}
+
 export type AnalyzeScreenResultConfidence =
   (typeof AnalyzeScreenResultConfidence)[keyof typeof AnalyzeScreenResultConfidence];
 
@@ -25,16 +43,21 @@ export const AnalyzeScreenResultConfidence = {
   low: "low",
 } as const;
 
-export interface AnswerOption {
-  /** Option label (A, B, C, D or 1, 2, 3...) */
-  label: string;
-  /** Option text content */
-  text: string;
-  isCorrect: boolean;
-}
+/**
+ * The type of content detected on the page
+ */
+export type AnalyzeScreenResultPageType =
+  (typeof AnalyzeScreenResultPageType)[keyof typeof AnalyzeScreenResultPageType];
+
+export const AnalyzeScreenResultPageType = {
+  single: "single",
+  multi: "multi",
+  "fill-in": "fill-in",
+  "open-ended": "open-ended",
+} as const;
 
 export interface AnalyzeScreenResult {
-  /** The correct answer identified by the AI */
+  /** The correct answer identified by the AI (summary for single-question pages) */
   answer: string;
   /** Brief explanation of why this is the answer */
   explanation: string;
@@ -42,6 +65,10 @@ export interface AnalyzeScreenResult {
   /** The question text extracted from the screenshot */
   questionText?: string;
   options?: AnswerOption[];
+  /** All detected questions when multiple are present on the page */
+  questions?: DetectedQuestion[];
+  /** The type of content detected on the page */
+  pageType?: AnalyzeScreenResultPageType;
 }
 
 export type AnalysisRecordConfidence =
@@ -61,4 +88,28 @@ export interface AnalysisRecord {
   questionText?: string;
   options?: AnswerOption[];
   createdAt: string;
+}
+
+export type ChatMessageRole =
+  (typeof ChatMessageRole)[keyof typeof ChatMessageRole];
+
+export const ChatMessageRole = {
+  user: "user",
+  assistant: "assistant",
+} as const;
+
+export interface ChatMessage {
+  role: ChatMessageRole;
+  content: string;
+}
+
+export interface ScreenChatBody {
+  messages: ChatMessage[];
+  /** Optional current screenshot for context */
+  imageBase64?: string;
+}
+
+export interface ScreenChatResponse {
+  /** AI response message */
+  message: string;
 }
