@@ -11,6 +11,7 @@ interface Message {
 
 interface ChatPanelProps {
   screenshotBase64: string | null;
+  embedded?: boolean;
 }
 
 export function ChatPanel({ screenshotBase64 }: ChatPanelProps) {

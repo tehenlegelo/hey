@@ -1,11 +1,34 @@
-import React from "react";
+import React, { useState } from "react";
 import { AnalyzeScreenResult } from "@workspace/api-client-react";
-import { CheckCircle2, AlertCircle, HelpCircle, ShieldCheck, TableProperties, List } from "lucide-react";
+import { CheckCircle2, AlertCircle, HelpCircle, ShieldCheck, TableProperties, List, Copy, Check } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 interface AnalysisResultProps {
   result: AnalyzeScreenResult;
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+      onClick={handleCopy}
+      title="Copy answer"
+    >
+      {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+    </Button>
+  );
 }
 
 export function AnalysisResult({ result }: AnalysisResultProps) {
@@ -22,8 +45,11 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
 
   const isMultiQuestion = questions && questions.length > 0;
 
+  const correctOption = options?.find((o) => o.isCorrect);
+
   return (
     <div className="flex flex-col gap-4">
+      {/* Question / task header */}
       {questionText && (
         <div className="bg-card border shadow-sm rounded-xl p-5">
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2 font-medium">
@@ -35,12 +61,16 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
               </Badge>
             )}
           </div>
-          <h3 className="text-base font-medium text-foreground leading-snug">
-            {questionText}
-          </h3>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-base font-medium text-foreground leading-snug flex-1">
+              {questionText}
+            </h3>
+            <CopyButton text={questionText} />
+          </div>
         </div>
       )}
 
+      {/* Multi-question / fill-in view */}
       {isMultiQuestion ? (
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground px-1">
@@ -78,14 +108,20 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
                             {opt.label}
                           </span>
                           {opt.text}
-                          {opt.isCorrect && <CheckCircle2 size={13} className="ml-auto text-accent shrink-0" />}
+                          {opt.isCorrect && (
+                            <>
+                              <CheckCircle2 size={13} className="ml-auto text-accent shrink-0" />
+                              <CopyButton text={opt.text} />
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="inline-flex items-center gap-1.5 bg-accent/15 border border-accent/30 text-foreground rounded-lg px-3 py-1.5 text-sm font-semibold mb-2">
+                    <div className="flex items-center gap-1.5 bg-accent/15 border border-accent/30 text-foreground rounded-lg px-3 py-1.5 text-sm font-semibold mb-2 w-fit">
                       <CheckCircle2 size={13} className="text-accent shrink-0" />
-                      {q.answer}
+                      <span>{q.answer}</span>
+                      <CopyButton text={q.answer} />
                     </div>
                   )}
                   {q.explanation && (
@@ -99,6 +135,7 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
           ))}
         </div>
       ) : (
+        /* Single question view */
         options && options.length > 0 ? (
           <div className="space-y-3">
             {options.map((option, index) => {
@@ -132,6 +169,7 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
                         </p>
                       )}
                     </div>
+                    {isCorrect && <CopyButton text={`${option.label}: ${option.text}`} />}
                   </div>
                 </div>
               );
@@ -143,11 +181,15 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
               <CheckCircle2 size={20} />
               Answer Identified
             </div>
-            <p className="text-xl font-medium text-foreground">{answer}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xl font-medium text-foreground flex-1">{answer}</p>
+              <CopyButton text={answer} />
+            </div>
           </div>
         )
       )}
 
+      {/* Explanation + confidence */}
       <Card className="border-border shadow-sm overflow-hidden">
         <CardHeader className="bg-muted/30 pb-4 py-4 px-5 border-b flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -160,7 +202,10 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
           </Badge>
         </CardHeader>
         <CardContent className="p-5 text-sm text-foreground/80 leading-relaxed">
-          {explanation}
+          <div className="flex items-start gap-2">
+            <span className="flex-1">{explanation}</span>
+            <CopyButton text={explanation} />
+          </div>
         </CardContent>
       </Card>
     </div>
