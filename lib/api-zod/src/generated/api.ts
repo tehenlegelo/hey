@@ -14,3 +14,59 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Analyze a screenshot with AI and identify the correct answer
+ */
+export const AnalyzeScreenBody = zod.object({
+  imageBase64: zod.string().describe("Base64-encoded PNG\/JPEG screenshot"),
+  question: zod
+    .string()
+    .optional()
+    .describe("Optional user-provided question context"),
+});
+
+export const AnalyzeScreenResponse = zod.object({
+  answer: zod.string().describe("The correct answer identified by the AI"),
+  explanation: zod
+    .string()
+    .describe("Brief explanation of why this is the answer"),
+  confidence: zod.enum(["high", "medium", "low"]),
+  questionText: zod
+    .string()
+    .optional()
+    .describe("The question text extracted from the screenshot"),
+  options: zod
+    .array(
+      zod.object({
+        label: zod.string().describe("Option label (A, B, C, D or 1, 2, 3...)"),
+        text: zod.string().describe("Option text content"),
+        isCorrect: zod.boolean(),
+      }),
+    )
+    .optional(),
+});
+
+/**
+ * @summary List recent analysis history
+ */
+export const ListAnalysisHistoryResponseItem = zod.object({
+  id: zod.number(),
+  answer: zod.string(),
+  explanation: zod.string(),
+  confidence: zod.enum(["high", "medium", "low"]),
+  questionText: zod.string().optional(),
+  options: zod
+    .array(
+      zod.object({
+        label: zod.string().describe("Option label (A, B, C, D or 1, 2, 3...)"),
+        text: zod.string().describe("Option text content"),
+        isCorrect: zod.boolean(),
+      }),
+    )
+    .optional(),
+  createdAt: zod.coerce.date(),
+});
+export const ListAnalysisHistoryResponse = zod.array(
+  ListAnalysisHistoryResponseItem,
+);

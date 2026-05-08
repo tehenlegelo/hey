@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  AnalysisRecord,
+  AnalyzeScreenBody,
+  AnalyzeScreenResult,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +107,245 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Analyze a screenshot with AI and identify the correct answer
+ */
+export const getAnalyzeScreenUrl = () => {
+  return `/api/screen/analyze`;
+};
+
+export const analyzeScreen = async (
+  analyzeScreenBody: AnalyzeScreenBody,
+  options?: RequestInit,
+): Promise<AnalyzeScreenResult> => {
+  return customFetch<AnalyzeScreenResult>(getAnalyzeScreenUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeScreenBody),
+  });
+};
+
+export const getAnalyzeScreenMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeScreen>>,
+    TError,
+    { data: BodyType<AnalyzeScreenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeScreen>>,
+  TError,
+  { data: BodyType<AnalyzeScreenBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeScreen"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeScreen>>,
+    { data: BodyType<AnalyzeScreenBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeScreen(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeScreenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeScreen>>
+>;
+export type AnalyzeScreenMutationBody = BodyType<AnalyzeScreenBody>;
+export type AnalyzeScreenMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Analyze a screenshot with AI and identify the correct answer
+ */
+export const useAnalyzeScreen = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeScreen>>,
+    TError,
+    { data: BodyType<AnalyzeScreenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeScreen>>,
+  TError,
+  { data: BodyType<AnalyzeScreenBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeScreenMutationOptions(options));
+};
+
+/**
+ * @summary List recent analysis history
+ */
+export const getListAnalysisHistoryUrl = () => {
+  return `/api/screen/history`;
+};
+
+export const listAnalysisHistory = async (
+  options?: RequestInit,
+): Promise<AnalysisRecord[]> => {
+  return customFetch<AnalysisRecord[]>(getListAnalysisHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAnalysisHistoryQueryKey = () => {
+  return [`/api/screen/history`] as const;
+};
+
+export const getListAnalysisHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAnalysisHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAnalysisHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAnalysisHistoryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAnalysisHistory>>
+  > = ({ signal }) => listAnalysisHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAnalysisHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAnalysisHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAnalysisHistory>>
+>;
+export type ListAnalysisHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List recent analysis history
+ */
+
+export function useListAnalysisHistory<
+  TData = Awaited<ReturnType<typeof listAnalysisHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAnalysisHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAnalysisHistoryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Clear all analysis history
+ */
+export const getClearAnalysisHistoryUrl = () => {
+  return `/api/screen/history`;
+};
+
+export const clearAnalysisHistory = async (
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getClearAnalysisHistoryUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getClearAnalysisHistoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearAnalysisHistory>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearAnalysisHistory>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["clearAnalysisHistory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearAnalysisHistory>>,
+    void
+  > = () => {
+    return clearAnalysisHistory(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearAnalysisHistoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof clearAnalysisHistory>>
+>;
+
+export type ClearAnalysisHistoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Clear all analysis history
+ */
+export const useClearAnalysisHistory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearAnalysisHistory>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof clearAnalysisHistory>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getClearAnalysisHistoryMutationOptions(options));
+};

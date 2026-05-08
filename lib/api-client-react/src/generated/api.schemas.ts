@@ -8,3 +8,57 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AnalyzeScreenBody {
+  /** Base64-encoded PNG/JPEG screenshot */
+  imageBase64: string;
+  /** Optional user-provided question context */
+  question?: string;
+}
+
+export type AnalyzeScreenResultConfidence =
+  (typeof AnalyzeScreenResultConfidence)[keyof typeof AnalyzeScreenResultConfidence];
+
+export const AnalyzeScreenResultConfidence = {
+  high: "high",
+  medium: "medium",
+  low: "low",
+} as const;
+
+export interface AnswerOption {
+  /** Option label (A, B, C, D or 1, 2, 3...) */
+  label: string;
+  /** Option text content */
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface AnalyzeScreenResult {
+  /** The correct answer identified by the AI */
+  answer: string;
+  /** Brief explanation of why this is the answer */
+  explanation: string;
+  confidence: AnalyzeScreenResultConfidence;
+  /** The question text extracted from the screenshot */
+  questionText?: string;
+  options?: AnswerOption[];
+}
+
+export type AnalysisRecordConfidence =
+  (typeof AnalysisRecordConfidence)[keyof typeof AnalysisRecordConfidence];
+
+export const AnalysisRecordConfidence = {
+  high: "high",
+  medium: "medium",
+  low: "low",
+} as const;
+
+export interface AnalysisRecord {
+  id: number;
+  answer: string;
+  explanation: string;
+  confidence: AnalysisRecordConfidence;
+  questionText?: string;
+  options?: AnswerOption[];
+  createdAt: string;
+}

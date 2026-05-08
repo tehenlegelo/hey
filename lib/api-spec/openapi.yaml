@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: screen
+    description: Screen capture AI analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,45 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /screen/analyze:
+    post:
+      operationId: analyzeScreen
+      tags: [screen]
+      summary: Analyze a screenshot with AI and identify the correct answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeScreenBody"
+      responses:
+        "200":
+          description: AI analysis result with answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeScreenResult"
+  /screen/history:
+    get:
+      operationId: listAnalysisHistory
+      tags: [screen]
+      summary: List recent analysis history
+      responses:
+        "200":
+          description: List of recent analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnalysisRecord"
+    delete:
+      operationId: clearAnalysisHistory
+      tags: [screen]
+      summary: Clear all analysis history
+      responses:
+        "204":
+          description: Cleared
 components:
   schemas:
     HealthStatus:
@@ -33,4 +74,79 @@ components:
           type: string
       required:
         - status
-
+    AnalyzeScreenBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64-encoded PNG/JPEG screenshot
+        question:
+          type: string
+          description: Optional user-provided question context
+      required:
+        - imageBase64
+    AnalyzeScreenResult:
+      type: object
+      properties:
+        answer:
+          type: string
+          description: The correct answer identified by the AI
+        explanation:
+          type: string
+          description: Brief explanation of why this is the answer
+        confidence:
+          type: string
+          enum: [high, medium, low]
+        questionText:
+          type: string
+          description: The question text extracted from the screenshot
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnswerOption"
+      required:
+        - answer
+        - explanation
+        - confidence
+    AnswerOption:
+      type: object
+      properties:
+        label:
+          type: string
+          description: Option label (A, B, C, D or 1, 2, 3...)
+        text:
+          type: string
+          description: Option text content
+        isCorrect:
+          type: boolean
+      required:
+        - label
+        - text
+        - isCorrect
+    AnalysisRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        answer:
+          type: string
+        explanation:
+          type: string
+        confidence:
+          type: string
+          enum: [high, medium, low]
+        questionText:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnswerOption"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - answer
+        - explanation
+        - confidence
+        - createdAt
