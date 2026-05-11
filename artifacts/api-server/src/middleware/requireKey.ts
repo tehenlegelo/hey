@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { db, accessKeysTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 
 export async function requireKey(req: Request, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers["authorization"];
@@ -34,6 +34,15 @@ export async function requireKey(req: Request, res: Response, next: NextFunction
     res.status(401).json({ error: "Access key has expired" });
     return;
   }
+
+  // Increment usage count in the background — don't block the request
+  db.update(accessKeysTable)
+    .set({
+      usageCount: sql`${accessKeysTable.usageCount} + 1`,
+      lastUsedAt: new Date(),
+    })
+    .where(eq(accessKeysTable.id, row.id))
+    .catch(() => {/* ignore */});
 
   next();
 }

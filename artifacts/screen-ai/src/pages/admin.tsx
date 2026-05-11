@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Scan, ShieldCheck, KeyRound, Plus, Trash2, Copy, Check, Clock, Infinity, Eye, EyeOff, Loader2, LogOut } from "lucide-react";
+import { Scan, ShieldCheck, KeyRound, Plus, Trash2, Copy, Check, Clock, Infinity, Eye, EyeOff, Loader2, LogOut, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,8 @@ interface AccessKey {
   createdAt: string;
   expiresAt: string | null;
   isActive: boolean;
+  usageCount: number;
+  lastUsedAt: string | null;
 }
 
 function CopyBtn({ text }: { text: string }) {
@@ -96,12 +98,19 @@ function KeyRow({ accessKey, onRevoke }: { accessKey: AccessKey; onRevoke: (id: 
         <CopyBtn text={accessKey.key} />
       </div>
 
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
         <span>Created {new Date(accessKey.createdAt).toLocaleString()}</span>
         {accessKey.expiresAt && (
           <span className={isExpired ? "text-red-500" : "text-amber-600"}>
             {timeLeft()}
           </span>
+        )}
+        <span className="flex items-center gap-1 ml-auto font-medium text-foreground/70">
+          <Activity size={11} />
+          {accessKey.usageCount} {accessKey.usageCount === 1 ? "use" : "uses"}
+        </span>
+        {accessKey.lastUsedAt && (
+          <span>Last used {new Date(accessKey.lastUsedAt).toLocaleString()}</span>
         )}
       </div>
     </div>
