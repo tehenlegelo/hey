@@ -1,8 +1,11 @@
-const DEFAULT_API_URL = "https://43e24f94-f4cf-4cb1-aa11-f2deef8ff9d6-00-3cli6758cn9ml.riker.replit.dev";
+const DEFAULT_API_URL = "https://hello-bot--gdvf5212.replit.app";
 
-async function getApiUrl() {
-  const { apiUrl } = await chrome.storage.sync.get({ apiUrl: DEFAULT_API_URL });
-  return apiUrl.replace(/\/$/, "");
+async function getSettings() {
+  const { apiUrl, accessKey } = await chrome.storage.sync.get({
+    apiUrl: DEFAULT_API_URL,
+    accessKey: "",
+  });
+  return { apiUrl: apiUrl.replace(/\/$/, ""), accessKey: accessKey.trim() };
 }
 
 async function setBadge(text, color) {
@@ -22,13 +25,22 @@ chrome.commands.onCommand.addListener(async (command) => {
     const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
     const base64 = dataUrl.split(",")[1];
 
-    const apiUrl = await getApiUrl();
+    const { apiUrl, accessKey } = await getSettings();
+
+    if (!accessKey) {
+      throw new Error("No access key set — open Settings and add your key");
+    }
+
     const res = await fetch(`${apiUrl}/api/screen/analyze`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${accessKey}`,
+      },
       body: JSON.stringify({ imageBase64: base64 }),
     });
 
+    if (res.status === 401) throw new Error("Access key invalid or expired — check Settings");
     if (!res.ok) throw new Error(`API error ${res.status}`);
     const result = await res.json();
 
@@ -65,7 +77,7 @@ chrome.commands.onCommand.addListener(async (command) => {
       type: "basic",
       iconUrl: "icon48.png",
       title: "Screen AI — Error",
-      message: msg.includes("API") ? "Could not reach Screen AI. Check your URL in Settings." : msg,
+      message: msg,
     });
 
     setTimeout(() => setBadge("", "#EF4444"), 8000);
